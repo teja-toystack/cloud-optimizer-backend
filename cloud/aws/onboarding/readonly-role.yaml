@@ -1,0 +1,76 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Read-only role for Cloud Optimizer
+Parameters:
+  PlatformAccountId:
+    Type: String
+  ExternalId:
+    Type: String
+    NoEcho: true
+Resources:
+  CloudOptimizerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: CloudOptimizerReadOnly
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              AWS: !Sub "arn:aws:iam::${PlatformAccountId}:root"
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                sts:ExternalId: !Ref ExternalId
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/job-function/ViewOnlyAccess
+      Policies:
+        - PolicyName: CloudOptimizerExtraRead
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - ce:GetCostAndUsage
+                  - ce:GetCostForecast
+                  - ce:GetDimensionValues
+                  - ce:GetReservationUtilization
+                  - ce:GetSavingsPlansUtilization
+                  - ce:GetSavingsPlansCoverage
+                  - ce:GetRightsizingRecommendation
+                  - compute-optimizer:Get*
+                  - compute-optimizer:Describe*
+                  - cloudwatch:GetMetricData
+                  - cloudwatch:GetMetricStatistics
+                  - cloudwatch:ListMetrics
+                  - pricing:GetProducts
+                  - organizations:DescribeOrganization
+                  - organizations:ListAccounts
+                  - account:ListRegions
+                  - cloudtrail:LookupEvents
+                  - cloudtrail:DescribeTrails
+                  - cloudtrail:GetTrail
+                  - cloudtrail:GetTrailStatus
+                  - cloudtrail:ListTrails
+                  - cloudfront:ListDistributions
+                  - cloudfront:GetDistribution
+                  - cloudfront:GetDistributionConfig
+                Resource: "*"
+              - Effect: Allow
+                Action:
+                  - s3:ListBucket
+                Resource:
+                  - "arn:aws:s3:::*"
+              - Effect: Allow
+                Action:
+                  - s3:GetBucketLocation
+                  - s3:ListBucket
+                  - s3:GetObject
+                Resource:
+                  - arn:aws:s3:::aws-cloudtrail-logs-*
+                  - arn:aws:s3:::aws-cloudtrail-logs-*/*
+                  - arn:aws:s3:::*cloudtrail*
+                  - arn:aws:s3:::*cloudtrail*/*
+Outputs:
+  RoleArn:
+    Value: !GetAtt CloudOptimizerRole.Arn

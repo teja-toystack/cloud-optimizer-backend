@@ -1,0 +1,5 @@
+-r base.txt
+pytest>=8.3,<9
+pytest-django>=4.9,<5
+moto[ec2,sts,cloudwatch]>=5.0,<6
+ruff>=0.6,<0.8

@@ -1,0 +1,59 @@
+# Apply once on the cluster (you run kubectl). MultiCloudOps never creates, patches, or deletes.
+# kubectl apply -f readonly-clusterrole.yaml
+# Then create a kubeconfig for this ServiceAccount and paste it in Clusters → Add cluster.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: multicloudops-readonly
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: multicloudops-readonly
+  namespace: multicloudops-readonly
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: multicloudops-readonly
+rules:
+  - apiGroups: [""]
+    resources: ["namespaces", "pods", "nodes", "services", "persistentvolumeclaims"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["pods/log"]
+    verbs: ["get"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "statefulsets", "replicasets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["ingresses"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["traefik.io", "traefik.containo.us"]
+    resources: ["ingressroutes"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["metrics.k8s.io"]
+    resources: ["pods", "nodes"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: multicloudops-readonly
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: multicloudops-readonly
+subjects:
+  - kind: ServiceAccount
+    name: multicloudops-readonly
+    namespace: multicloudops-readonly
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: multicloudops-readonly-token
+  namespace: multicloudops-readonly
+  annotations:
+    kubernetes.io/service-account.name: multicloudops-readonly
+type: kubernetes.io/service-account-token
